@@ -40,8 +40,8 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 
 | Steam AppID | Title | Engine | Tested CrossOver | Status on M1 (Apple7) |
 | --- | --- | --- | --- | --- |
-| `2947440` | **Silent Hill f** | UE 5.4 (Nanite) | CrossOver 26.3 & Preview 20261211 | Working smoothly |
-| `1903340` | **Clair Obscur: Expedition 33** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | Working smoothly |
+| `2947440` | **Silent Hill f** | UE 5.4 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues |
+| `1903340` | **Clair Obscur: Expedition 33** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues |
 
 ## Prerequisites
 
