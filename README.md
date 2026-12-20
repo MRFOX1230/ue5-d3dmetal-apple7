@@ -40,12 +40,12 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 
 | Steam AppID | Title | Engine | Runner | Status on M1 Series (`Apple7`) |
 | --- | --- | --- | --- | --- |
-| `2947440` | **Silent Hill f** | Unreal Engine 5.4.2 (SM6 Nanite) | `notproton-fex-rosetta-41428` (`CrossOver 27.0.0.41428` / `D3DMetal 4.0b4`) | Runs with full Nanite geometry & foliage (`ComputePSO` / `MeshPSO` 0 failures) |
+| `2947440` | **Silent Hill f** | Unreal Engine 5.4.2 (SM6 Nanite) | `notproton-fex-rosetta-41428` (`CrossOver Preview 20261211` / `27.0.0.41428` / `D3DMetal 4.0b4`) | Runs with full Nanite geometry & foliage (`ComputePSO` / `MeshPSO` 0 failures) |
 
 ## Prerequisites
 
 - **macOS 15.0+** on Apple Silicon (`M1` / `M1 Pro` / `M1 Max` / `M1 Ultra`)
-- **CrossOver Preview 27+** (`CrossOver 27.0.0.41428+` / `D3DMetal 4.0b4+`) paired with **NotProton** (`notproton-fex-rosetta-41428`)
+- **CrossOver Preview 20261211+** (`CrossOver 27.0.0.41428+` / `D3DMetal 4.0b4+`) paired with **NotProton** (`notproton-fex-rosetta-41428`)
   - *Note:* Older `CrossOver 26.3` (`notproton-26.3`) is **not** supported by this plugin and will crash on startup (`EXCEPTION_ACCESS_VIOLATION`).
 - *(Only when building from source)*: Xcode Command Line Tools (`clang++`, `codesign`) — prebuilt `.pkg` and `.zip` releases require no compiler.
 
