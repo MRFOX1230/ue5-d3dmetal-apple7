@@ -1,6 +1,6 @@
 # UE5 Nanite Apple7 (M1) D3DMetal Bridge
 
-Lightweight, in-memory compatibility bridge for running **Unreal Engine 5 DirectX 12 (SM6 Nanite)** games (such as *Silent Hill f*) on **Apple M1-series Macs** (`Apple7` GPU family: M1, M1 Pro, M1 Max, M1 Ultra) using Apple `D3DMetal 4.0b4+` via **CrossOver 27+** and **NotProton**.
+Lightweight, in-memory compatibility bridge for running **Unreal Engine 5 DirectX 12 (SM6 Nanite)** games (such as *Silent Hill f*) on **Apple M1-series Macs** (`Apple7` GPU family: M1, M1 Pro, M1 Max, M1 Ultra) using Apple `D3DMetal 3.0+ / 4.0b4+` via **CrossOver 26.3+ / 27+** and **NotProton**.
 
 > **Zero On-Disk Modifications:** Operates strictly in memory on the macOS host side (`DYLD_INSERT_LIBRARIES` under Rosetta or NotProton's `npload.so` `NOTPROTON_PLUGIN_LIBS` loader under native ARM64 FEX / CrossArch). No game executables, `.pak` files, or Windows `.dll` files are modified or replaced — preserving Steam file integrity.
 
@@ -45,8 +45,7 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 ## Prerequisites
 
 - **macOS 15.0+** on Apple Silicon (`M1` / `M1 Pro` / `M1 Max` / `M1 Ultra`)
-- **CrossOver Preview 20261211+** (`CrossOver 27.0.0.41428+` / `D3DMetal 4.0b4+`) paired with **NotProton** (`notproton-fex-rosetta-41428`)
-  - *Note:* Older `CrossOver 26.3` (`notproton-26.3`) is **not** supported by this plugin and will crash on startup (`EXCEPTION_ACCESS_VIOLATION`).
+- **CrossOver 26.3+** (`D3DMetal 3.x` via automatic `_ZTV11D3D12Device` vtable fallback) **or** **CrossOver Preview 20261211+** (`CrossOver 27.0.0.41428+` / `D3DMetal 4.0b4+`, recommended) paired with **NotProton** (`notproton-26.3` or `notproton-fex-rosetta-41428`).
 - *(Only when building from source)*: Xcode Command Line Tools (`clang++`, `codesign`) — prebuilt `.pkg` and `.zip` releases require no compiler.
 
 ## One-Click Installation
