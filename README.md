@@ -1,6 +1,6 @@
 # UE5 Nanite Apple7 (M1) D3DMetal Bridge
 
-Lightweight, in-memory compatibility bridge for running **Unreal Engine 5 DirectX 12 (SM6 Nanite)** games (such as *Silent Hill f*) on **Apple M1-series Macs** (`Apple7` GPU family: M1, M1 Pro, M1 Max, M1 Ultra) using Apple `D3DMetal 4.0b4+` via **CrossOver 27+** and **NotProton**, without Mullion.
+Lightweight, in-memory compatibility bridge for running **Unreal Engine 5 DirectX 12 (SM6 Nanite)** games (such as *Silent Hill f*) on **Apple M1-series Macs** (`Apple7` GPU family: M1, M1 Pro, M1 Max, M1 Ultra) using Apple `D3DMetal 4.0b4+` via **CrossOver 27+** and **NotProton**.
 
 > **Zero On-Disk Modifications:** Operates strictly in memory on the macOS host side (`DYLD_INSERT_LIBRARIES` under Rosetta or NotProton's `npload.so` `NOTPROTON_PLUGIN_LIBS` loader under native ARM64 FEX / CrossArch). No game executables, `.pak` files, or Windows `.dll` files are modified or replaced — preserving Steam file integrity.
 
@@ -81,7 +81,7 @@ make all test install
 Build redistributable release artifacts (`build/UE5-D3DMetal-Apple7.pkg` and `build/UE5-D3DMetal-Apple7-macOS.zip`):
 
 ```bash
-./scripts/build-pkg.sh 0.6.0
+./scripts/build-pkg.sh 1.0
 ```
 
 ## Standalone CrossOver / Wine Usage (Without NotProton)
