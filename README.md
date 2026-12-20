@@ -38,9 +38,9 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 
 ## Verified Titles
 
-| Steam AppID | Title | Engine | Runner | Status on M1 Series (`Apple7`) |
+| Steam AppID | Title | Engine | Tested CrossOver | Status on M1 (Apple7) |
 | --- | --- | --- | --- | --- |
-| `2947440` | **Silent Hill f** | Unreal Engine 5.4.2 (SM6 Nanite) | `notproton-fex-rosetta-41428` (`CrossOver Preview 20261211` / `27.0.0.41428` / `D3DMetal 4.0b4`) | Runs with full Nanite geometry & foliage (`ComputePSO` / `MeshPSO` 0 failures) |
+| `2947440` | **Silent Hill f** | UE 5.4 (Nanite) | CrossOver 26.3 & Preview 20261211 | Working smoothly |
 
 ## Prerequisites
 
