@@ -1496,9 +1496,41 @@ void OnImageAdded(const struct mach_header *, intptr_t) {
 #else
           const char *arch = "x86_64";
 #endif
-          BridgeLog("[ue5-apple7] Armed D3DMetal UE5 Nanite i64-atomic bridge (arch=%s, noMeshICB=%d, rov=%d, csLock=%d, noDXR=%d, cache=%s, dir=%s)",
+          BridgeLog("[ue5-apple7] Armed D3DMetal 4.x UE5 Nanite i64-atomic bridge (arch=%s, noMeshICB=%d, rov=%d, csLock=%d, noDXR=%d, cache=%s, dir=%s)",
                     arch, g_disable_mesh_shaders ? 1 : 0, g_use_rov ? 1 : 0, g_use_cs_lock ? 1 : 0,
                     g_disable_dxr ? 1 : 0, g_cache_dir, g_d3dmetal_dir);
+        } else {
+          // D3DMetal 3.x (CrossOver 26.3 / older Preview) fallback:
+          // Patch _ZTV11D3D12Device directly by matching exact dlsym target pointers.
+          void **ztv = reinterpret_cast<void **>(dlsym(h, "_ZTV11D3D12Device"));
+          void *symGfx    = dlsym(h, "_ZN11D3D12Device27CreateGraphicsPipelineStateEPK34D3D12_GRAPHICS_PIPELINE_STATE_DESCRK5_GUIDPPv");
+          void *symComp   = dlsym(h, "_ZN11D3D12Device26CreateComputePipelineStateEPK33D3D12_COMPUTE_PIPELINE_STATE_DESCRK5_GUIDPPv");
+          void *symFeat   = dlsym(h, "_ZN11D3D12Device19CheckFeatureSupportE13D3D12_FEATUREPvj");
+          void *symStream = dlsym(h, "_ZN11D3D12Device19CreatePipelineStateEPK32D3D12_PIPELINE_STATE_STREAM_DESCRK5_GUIDPPv");
+          if (ztv && symFeat) {
+            int patched = 0;
+            for (size_t i = 2; i < 80; ++i) {
+              if (symGfx && ztv[i] == symGfx) {
+                PatchSlot(ztv, i, &g_orig_dev_gfx, reinterpret_cast<void *>(&ImplDevGfx));
+                patched++;
+              } else if (symComp && ztv[i] == symComp) {
+                PatchSlot(ztv, i, &g_orig_dev_comp, reinterpret_cast<void *>(&ImplDevComp));
+                patched++;
+              } else if (ztv[i] == symFeat) {
+                PatchSlot(ztv, i, &g_orig_dev_feat, reinterpret_cast<void *>(&ImplDevFeat));
+                patched++;
+              } else if (symStream && ztv[i] == symStream) {
+                PatchSlot(ztv, i, &g_orig_dev_stream, reinterpret_cast<void *>(&ImplDevStream));
+                patched++;
+              }
+            }
+            if (patched > 0) {
+              g_hooked = true;
+              BridgeLog("[ue5-apple7] Armed D3DMetal 3.x (legacy) UE5 Nanite i64-atomic bridge (patched=%d, noMeshICB=%d, rov=%d, csLock=%d, noDXR=%d, cache=%s, dir=%s)",
+                        patched, g_disable_mesh_shaders ? 1 : 0, g_use_rov ? 1 : 0, g_use_cs_lock ? 1 : 0,
+                        g_disable_dxr ? 1 : 0, g_cache_dir, g_d3dmetal_dir);
+            }
+          }
         }
       }
     }
