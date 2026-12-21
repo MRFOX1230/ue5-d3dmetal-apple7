@@ -44,6 +44,7 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 | `1903340` | **Clair Obscur: Expedition 33** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues |
 | `2358720` | **Black Myth: Wukong** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues *(community-reported)* |
 | `4115450` | **Phantom Blade Zero** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues *(community-reported)* |
+| `3161310` | **Hela: of Mice & Magic** | UE 5 (Nanite) | CrossOver 26.3 & Preview 20261211 | No Nanite issues *(community-reported)* |
 
 ## Prerequisites
 
