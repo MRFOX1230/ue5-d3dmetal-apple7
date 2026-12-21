@@ -64,7 +64,6 @@ The installer deploys `ue5-d3dmetal-apple7.dylib` and `88-ue5-d3dmetal-apple7.co
 3. In the native macOS Steam app, right-click the game → **Properties → Compatibility**:
    - Check **Force the use of a specific Steam Play compatibility tool** and select **`notproton-fex-rosetta-41428`** (`CrossOver 27.0.0.41428` / `D3DMetal 4.0b4`).
    - Under **GRAPHICS**, make sure the **UE5 Nanite / D3DMetal Apple7 (M1) Bridge** toggle is enabled.
-   - To suppress the *"WARNING: Known issues with graphics driver (512.33 / 536.40)"* popup, enable the built-in **NVIDIA driver version** toggle in **GRAPHICS**.
 
 ### Option 2: Finder Double-Click (`Install.command`)
 
