@@ -48,7 +48,7 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 
 ## Prerequisites
 
-- **macOS 15.0+** on Apple Silicon (`M1` / `M1 Pro` / `M1 Max` / `M1 Ultra`)
+- **macOS 26.0+** on Apple Silicon (`M1` / `M1 Pro` / `M1 Max` / `M1 Ultra`)
 - **Native macOS Steam client** + **NotProton** installed on macOS. NotProton is what unlocks the **Properties → Compatibility** tab in the native macOS Steam app — without it, Steam hides the tab completely. (You do *not* run Windows Steam inside a bottle.)
 - **CrossOver 26.3+** (`D3DMetal 3.x` via automatic `_ZTV11D3D12Device` vtable fallback) **or** **CrossOver Preview 20261211+** (`CrossOver 27.0.0.41428+` / `D3DMetal 4.0b4`, recommended) paired with **NotProton** (`notproton-26.3` or `notproton-fex-rosetta-41428`).
 - *(Only when building from source)*: Xcode Command Line Tools (`clang++`, `codesign`) — prebuilt `.pkg` and `.zip` releases require no compiler.
