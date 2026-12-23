@@ -27,9 +27,9 @@ When `D3DMetal.framework` is loaded into the macOS Wine host process, the univer
 2. **In-Memory DXIL Lowering (`libdxcompiler.dylib`)**
    - Uses `D3DMetal`'s bundled `libdxcompiler.dylib` to lower `@dx.op.atomicBinOp.i64` (opcode `78`) and `@dx.op.atomicCompareExchange.i64` (opcode `79`) on 2D `OutVisBuffer64` (`R32G32_UINT`).
    - Uses two-pass `phi` predecessor fixups for loop-header blocks.
-3. **Hardware TBDR ROV + Metal 3.2 `device_coherent`**
-   - Pixel Shaders (`HWRasterizePS`) enable hardware **Raster Order Groups (ROV)** on Apple Silicon TBDR (`{ i32 28674, i32 517 }`), eliminating black `32x32` tile race holes.
-   - Compute Shaders (`MicropolyRasterize`) and Pixel Shaders mark `OutVisBuffer64` with `IsGloballyCoherent` (`0x4000`), so `libmetalirconverter` emits L2-coherent Metal 3.2 instructions (`@air.read_texture_2d.device_coherent.u.v4i32` / `@air.write_texture_2d.device_coherent.u.v4i32`).
+3. **Hardware TBDR ROV + Lock-Free CS Retry**
+   - Pixel Shaders (`HWRasterizePS`) use pure hardware **Raster Order Groups (ROV)** on Apple Silicon TBDR (`{ i32 12290, i32 517 }`, without `IsGloballyCoherent`), ensuring `libmetalirconverter` emits `@air.fence_texture_2d` before texture reads and eliminating flickering black pixels from stale L1 reads on overlapping triangles.
+   - Compute Shaders (`MicropolyRasterize`) mark `OutVisBuffer64` with `IsGloballyCoherent` (`{ i32 20482, i32 517 }`) and use a lock-free verify-after-write retry loop (up to 3 passes with UAV device fences) to reduce cross-threadgroup overwrite races without deadlock risk.
 4. **Native Mesh Shaders & MetalFX**
    - Preserves native `MeshShaderTier = Tier 1` (`HWRasterizeMS`).
    - Enables `D3DM_ENABLE_METALFX=1` for Apple MetalFX upscaling on DLSS-capable titles.

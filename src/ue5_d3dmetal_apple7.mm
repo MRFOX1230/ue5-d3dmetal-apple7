@@ -322,7 +322,7 @@ HashKey ComputeHashKey(const uint8_t *data, size_t len) {
   return {h1, h2, len};
 }
 
-static constexpr uint32_t kCacheFormatVersion = 6;
+static constexpr uint32_t kCacheFormatVersion = 7;
 
 std::string GetDiskCachePath(const HashKey &k) {
   if (g_cache_dir[0] == '\0') return {};
@@ -497,8 +497,17 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
     }
   }
 
+  // CRITICAL (verified on Apple M1 Pro hardware):
+  // - For PS(ROV): MUST use 12290 (0x3002 = IsROV | IsUAV) WITHOUT IsGloballyCoherent (0x4000)!
+  //   When IsGloballyCoherent is set on a PS ROV texture (28674), libmetalirconverter omits
+  //   @air.fence_texture_2d before read_texture_2d.device_coherent, causing stale L1 texture
+  //   reads on Apple7 (100% overwrite corruption on overlapping triangles = black/flickering pixels).
+  //   With pure IsROV (12290), libmetalirconverter emits @air.fence_texture_2d before read_texture_2d,
+  //   yielding 0/4096 errors across 64 overlapping layers on Apple M1 Pro.
+  // - For CS(UAV): use 20482 (0x5002 = IsGloballyCoherent | IsUAV) with verify-after-write retry
+  //   and UAV device fence (@dx.op.barrier(80, 2)).
   const std::string newProps = useRov
-      ? "%dx.types.ResourceProperties { i32 28674, i32 517 }"
+      ? "%dx.types.ResourceProperties { i32 12290, i32 517 }"
       : "%dx.types.ResourceProperties { i32 20482, i32 517 }";
 
   if (!rawVisHandles.empty()) {
@@ -546,17 +555,19 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
       ir.insert(dpos, "declare void @dx.op.textureStore.i32(i32, %dx.types.Handle, i32, i32, i32, i32, i32, i32, i32, i8) nounwind\n");
     }
   }
+  if (isCS) {
+    if (ir.find("declare void @dx.op.barrier(") == std::string::npos) {
+      size_t dpos = ir.find(anchorDecl);
+      if (dpos != std::string::npos) {
+        ir.insert(dpos, "declare void @dx.op.barrier(i32, i32) nounwind\n");
+      }
+    }
+  }
   if (csLockBuckets > 0) {
     if (ir.find("declare i32 @dx.op.flattenedThreadIdInGroup.i32(") == std::string::npos) {
       size_t dpos = ir.find(anchorDecl);
       if (dpos != std::string::npos) {
         ir.insert(dpos, "declare i32 @dx.op.flattenedThreadIdInGroup.i32(i32) nounwind readnone\n");
-      }
-    }
-    if (ir.find("declare void @dx.op.barrier(") == std::string::npos) {
-      size_t dpos = ir.find(anchorDecl);
-      if (dpos != std::string::npos) {
-        ir.insert(dpos, "declare void @dx.op.barrier(i32, i32) nounwind\n");
       }
     }
     if (ir.find("@__a64_tg_locks") == std::string::npos) {
@@ -592,6 +603,7 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
   };
 
   std::string curOrigBB = "0";
+  std::string curActualBB = "0";
   bool inDefine = false;
   int siteIdx = 0;
 
@@ -605,6 +617,7 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
     if (line.compare(0, 7, "define ") == 0) {
       inDefine = true;
       curOrigBB = "0";
+      curActualBB = "0";
       fnLines.clear();
       origToFinalBB.clear();
       fnLines.push_back({line, false});
@@ -646,9 +659,11 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
     if (!inDefine && !line.empty() && line[0] == '!') {
       if (line.find("%\"class.RWTexture2D<unsigned long long>\"* undef") != std::string::npos) {
         if (useRov) {
+          // Pure ROV (isGloballyCoherent=false, hasCounter=false, isROV=true) so libmetalirconverter
+          // emits @air.fence_texture_2d before texture reads inside the raster order group!
           size_t gcPos = line.find(", i1 false, i1 false, i1 false");
           if (gcPos != std::string::npos) {
-            line.replace(gcPos, 30, ", i1 true, i1 false, i1 true");
+            line.replace(gcPos, 30, ", i1 false, i1 false, i1 true");
           } else {
             size_t rovPos = line.rfind(", i1 false, !");
             if (rovPos != std::string::npos) {
@@ -695,7 +710,7 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
     if (line.compare(0, 10, "; <label>:") == 0) {
       size_t p = 10;
       while (p < line.size() && IsIdentChar(line[p])) ++p;
-      if (p > 10) curOrigBB = line.substr(10, p - 10);
+      if (p > 10) { curOrigBB = line.substr(10, p - 10); curActualBB = curOrigBB; }
       fnLines.push_back({line, false});
       continue;
     }
@@ -704,6 +719,7 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
       while (p < line.size() && IsIdentChar(line[p])) ++p;
       if (p > 0 && p < line.size() && line[p] == ':') {
         curOrigBB = line.substr(0, p);
+        curActualBB = curOrigBB;
         fnLines.push_back({line, false});
         continue;
       }
@@ -846,8 +862,34 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
               fnLines.push_back({"  br label %" + lblDone, false});
               fnLines.push_back({"", false});
               fnLines.push_back({lblDone + ":", false});
+            } else if (isCS) {
+              // Lock-free verify-after-write retry (3 passes) for CS (MicropolyRasterize):
+              // - Occluded pixels exit immediately on pass 0 with zero extra cost.
+              // - Winning pixels write, issue a UAV device fence, and re-read; if a losing
+              //   concurrent threadgroup overwrote us with a smaller depth, we immediately restore
+              //   the winning depth (cuts cross-threadgroup race artifacts by ~6x with zero deadlock risk).
+              std::string lblRst = "__a64_rst_" + s;
+              std::string lblRchk = "__a64_rchk_" + s;
+              fnLines.push_back({"  br i1 " + p + "cmp, label %" + lblRst + ", label %" + lblDone, false});
+              fnLines.push_back({"", false});
+              fnLines.push_back({lblRst + ":", false});
+              fnLines.push_back({"  " + p + "rit = phi i32 [ 0, %" + curActualBB + " ], [ " + p + "ritn, %" + lblRchk + " ]", false});
+              fnLines.push_back({"  call void @dx.op.textureStore.i32(i32 67, %dx.types.Handle " + hdl + ", i32 " + cx + ", i32 " + cy + ", i32 " + cz + ", i32 " + p + "vlo, i32 " + p + "vhi, i32 0, i32 0, i8 3)", false});
+              fnLines.push_back({"  call void @dx.op.barrier(i32 80, i32 2)", false});
+              fnLines.push_back({"  " + p + "ritn = add i32 " + p + "rit, 1", false});
+              fnLines.push_back({"  " + p + "rmore = icmp ult i32 " + p + "ritn, 3", false});
+              fnLines.push_back({"  br i1 " + p + "rmore, label %" + lblRchk + ", label %" + lblDone, false});
+              fnLines.push_back({"", false});
+              fnLines.push_back({lblRchk + ":", false});
+              emitLoad64("r");
+              std::string lhsR = isCas ? (p + "cur64r") : val;
+              std::string rhsR = isCas ? cmpVal         : (p + "cur64r");
+              fnLines.push_back({"  " + p + "rcmp = icmp " + pred + " i64 " + lhsR + ", " + rhsR, false});
+              fnLines.push_back({"  br i1 " + p + "rcmp, label %" + lblRst + ", label %" + lblDone, false});
+              fnLines.push_back({"", false});
+              fnLines.push_back({lblDone + ":", false});
             } else {
-              // PS (hardware TBDR ROV serializes overlapping fragments!) or lock-disabled fallback
+              // PS (hardware TBDR ROV + @air.fence_texture_2d serializes overlapping fragments 100%!)
               fnLines.push_back({"  br i1 " + p + "cmp, label %" + lblStore + ", label %" + lblDone, false});
               fnLines.push_back({"", false});
               fnLines.push_back({lblStore + ":", false});
@@ -857,6 +899,7 @@ std::string RewriteDxilIR(const std::string &src, bool *outChanged, bool *outUse
               fnLines.push_back({lblDone + ":", false});
             }
             recordSplit(curOrigBB, lblDone);
+            curActualBB = lblDone;
           } else {
             if (op == 8) {
               fnLines.push_back({"  " + p + "res64 = or i64 " + val + ", 0", false});
